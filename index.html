@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Integration Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #f4f7f9; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 500px; width: 100%; margin-bottom: 20px; }
+        .input-group { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .limits { display: flex; gap: 10px; }
+        button { width: 100%; padding: 10px; background: #3498db; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; font-weight: bold; }
+        #result { margin-top: 15px; padding: 10px; background: #e8f4fd; border-left: 5px solid #3498db; font-weight: bold; }
+        canvas { background: white; border: 1px solid #ddd; border-radius: 8px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Integration Calculator & Visualizer</h2>
+    <div class="input-group"><label>Function f(x):</label><input type="text" id="fx" value="x^2 - 5x + 6"></div>
+    <div class="limits">
+        <div class="input-group"><label>Lower Limit (a):</label><input type="number" id="la" value="2"></div>
+        <div class="input-group"><label>Upper Limit (b):</label><input type="number" id="lb" value="3"></div>
+    </div>
+    <button onclick="calc()">Calculate & Visualize</button>
+    <div id="result"></div>
+</div>
+<canvas id="cv" width="500" height="300"></canvas>
+<script>
+    function calc() {
+        const formula = document.getElementById('fx').value, a = parseFloat(document.getElementById('la').value), b = parseFloat(document.getElementById('lb').value);
+        try {
+            const expr = math.compile(formula), f = (x) => expr.evaluate({x: x});
+            const n = 1000, h = (b - a) / n; let sum = 0.5 * (f(a) + f(b));
+            for (let i = 1; i < n; i++) sum += f(a + i * h);
+            const area = sum * h;
+            document.getElementById('result').innerHTML = `Calculated Area: ~ ${area.toFixed(4)}`;
+            const canvas = document.getElementById('cv'), ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const minX = Math.min(a, b) - 2, maxX = Math.max(a, b) + 2;
+            let sample = []; for(let x=minX; x<=maxX; x+=(maxX-minX)/50) try{ sample.push(f(x)); }catch(e){}
+            let minY = Math.min(...sample, 0) - 2, maxY = Math.max(...sample, 0) + 2;
+            const toX = (x) => ((x - minX) / (maxX - minX)) * canvas.width;
+            const toY = (y) => canvas.height - ((y - minY) / (maxY - minY)) * canvas.height;
+            ctx.strokeStyle = '#ddd'; ctx.beginPath(); ctx.moveTo(0, toY(0)); ctx.lineTo(canvas.width, toY(0)); ctx.moveTo(toX(0), 0); ctx.lineTo(toX(0), canvas.height); ctx.stroke();
+            ctx.fillStyle = 'rgba(52, 152, 219, 0.3)'; ctx.beginPath(); ctx.moveTo(toX(a), toY(0));
+            for(let i=0; i<=100; i++) { let cx = a + (i/100)*(b-a); ctx.lineTo(toX(cx), toY(f(cx))); }
+            ctx.lineTo(toX(b), toY(0)); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 2; ctx.beginPath();
+            for(let i=0; i<=200; i++) { let cx = minX + (i/200)*(maxX-minX); if(i==0) ctx.moveTo(toX(cx), toY(f(cx))); else ctx.lineTo(toX(cx), toY(f(cx))); }
+            ctx.stroke();
+        } catch (e) { document.getElementById('result').innerHTML = "Error in formula!"; }
+    }
+    window.onload = calc;
+</script>
+</body>
+</html>
